@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+.env
+venv/
+.env/
+prediction_logs.csv
+models/*.pkl
