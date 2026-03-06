@@ -14,9 +14,8 @@ from src.drift import detect_drift
 from src.data_processing import load_and_preprocess
 from streamlit_autorefresh import st_autorefresh
 
-
 # ------------------------------------------------
-# Page Configuration
+# Page Configuration (must be first Streamlit call)
 # ------------------------------------------------
 st.set_page_config(
     page_title="Predictive Maintenance AI Monitoring",
@@ -24,38 +23,42 @@ st.set_page_config(
 )
 
 # ------------------------------------------------
-# Custom Styling (Professional Dashboard Theme)
+# Dashboard Theme Styling
 # ------------------------------------------------
 st.markdown("""
 <style>
 
+/* Background */
 .stApp {
-    background-color: #0e1117;
-    color: white;
+    background-color: #0f172a;
+    color: #e5e7eb;
 }
 
-h1 {
-    color: #4CAF50;
-}
+/* Titles */
+h1 {color: #22c55e;}
+h2 {color: #38bdf8;}
+h3 {color: #facc15;}
 
-h2 {
-    color: #00BCD4;
-}
-
-h3 {
-    color: #2196F3;
-}
-
+/* Metric cards */
 div[data-testid="metric-container"] {
-   background-color: #1c1f26;
+   background-color: #1e293b;
+   border: 1px solid #334155;
    padding: 15px;
    border-radius: 10px;
-   border: 1px solid #333;
+}
+
+/* Sidebar */
+section[data-testid="stSidebar"] {
+    background-color: #020617;
+}
+
+/* Dataframe */
+[data-testid="stDataFrame"] {
+    background-color: #1e293b;
 }
 
 </style>
 """, unsafe_allow_html=True)
-
 
 # ------------------------------------------------
 # Paths
@@ -63,7 +66,6 @@ div[data-testid="metric-container"] {
 LOG_FILE = os.path.join(BASE_DIR, "data", "prediction_logs.csv")
 REGISTRY_FILE = os.path.join(BASE_DIR, "models", "model_registry.json")
 DATA_FILE = os.path.join(BASE_DIR, "data", "ai4i.csv")
-
 
 # ------------------------------------------------
 # Dashboard Title
@@ -76,7 +78,6 @@ st.sidebar.info("Real-time monitoring for Predictive Maintenance ML system")
 # Auto refresh every 10 seconds
 st_autorefresh(interval=10000, key="dashboard_refresh")
 
-
 # ------------------------------------------------
 # Load Model Registry
 # ------------------------------------------------
@@ -84,7 +85,6 @@ with open(REGISTRY_FILE) as f:
     registry = json.load(f)
 
 current_model = registry.get("production_model", "Unknown")
-
 
 # ------------------------------------------------
 # Load Prediction Logs
@@ -94,7 +94,6 @@ if os.path.exists(LOG_FILE):
 else:
     df = pd.DataFrame()
 
-
 # ------------------------------------------------
 # System Overview KPIs
 # ------------------------------------------------
@@ -103,7 +102,6 @@ st.header("📊 System Overview")
 col1, col2, col3, col4 = st.columns(4)
 
 total_predictions = len(df)
-
 failure_predictions = 0
 failure_rate = 0
 
@@ -117,7 +115,6 @@ col3.metric("Failure Rate", f"{failure_rate:.2%}")
 col4.metric("Production Model", current_model)
 
 st.divider()
-
 
 # ------------------------------------------------
 # Model Performance Metrics
@@ -141,9 +138,8 @@ if metrics and metrics["roc_auc"] < 0.7:
 
 st.divider()
 
-
 # ------------------------------------------------
-# Performance History
+# Performance History (Accuracy Chart)
 # ------------------------------------------------
 st.header("📉 Model Performance History")
 
@@ -166,7 +162,7 @@ if not df.empty:
             x="timestamp",
             y="correct",
             title="Prediction Accuracy Over Time",
-            color_discrete_sequence=["#00E676"]
+            color_discrete_sequence=["#22c55e"]
         )
 
         st.plotly_chart(fig_perf, use_container_width=True)
@@ -176,9 +172,8 @@ if not df.empty:
 
 st.divider()
 
-
 # ------------------------------------------------
-# Prediction Statistics
+# Prediction Analytics
 # ------------------------------------------------
 st.header("📊 Prediction Analytics")
 
@@ -186,6 +181,7 @@ if not df.empty:
 
     col1, col2 = st.columns(2)
 
+    # Histogram
     with col1:
 
         st.subheader("Prediction Probability Distribution")
@@ -194,11 +190,13 @@ if not df.empty:
             df,
             x="prediction_probability",
             nbins=30,
-            color_discrete_sequence=["#03A9F4"]
+            title="Prediction Probability Histogram",
+            color_discrete_sequence=["#38bdf8"]
         )
 
         st.plotly_chart(fig_prob, use_container_width=True)
 
+    # Pie Chart
     with col2:
 
         st.subheader("Prediction Label Distribution")
@@ -206,32 +204,32 @@ if not df.empty:
         fig_label = px.pie(
             df,
             names="predicted_label",
-            color_discrete_sequence=["#4CAF50", "#FF5252"]
+            title="Predicted Label Distribution",
+            color_discrete_sequence=["#22c55e", "#ef4444"]
         )
 
         st.plotly_chart(fig_label, use_container_width=True)
 
+    # Timeline Line Chart
     st.subheader("Prediction Timeline")
 
     fig_timeline = px.line(
         df,
         x="timestamp",
         y="prediction_probability",
-        color_discrete_sequence=["#FFC107"]
+        title="Prediction Probability Over Time",
+        color_discrete_sequence=["#facc15"]
     )
 
     st.plotly_chart(fig_timeline, use_container_width=True)
 
     st.subheader("Latest Predictions")
-
     st.dataframe(df.tail(10), use_container_width=True)
 
 else:
-
     st.info("No predictions logged yet")
 
 st.divider()
-
 
 # ------------------------------------------------
 # Drift Detection
@@ -250,11 +248,9 @@ if os.path.exists(DATA_FILE):
         st.success("No Data Drift Detected")
 
 else:
-
     st.warning("Dataset not found")
 
 st.divider()
-
 
 # ------------------------------------------------
 # Model Registry
@@ -273,14 +269,13 @@ if models:
         model_df,
         x="version",
         y="roc_auc",
-        color_discrete_sequence=["#FF9800"],
-        title="Model Version vs ROC-AUC"
+        title="Model Version vs ROC-AUC",
+        color_discrete_sequence=["#f97316"]
     )
 
     st.plotly_chart(fig_auc, use_container_width=True)
 
 else:
-
     st.info("No models registered")
 
 st.divider()
